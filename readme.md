@@ -215,10 +215,10 @@ Clone the repository and install the dependencies:
 npm install
 ```
 
-Run the example server, which restarts when a file changes:
+Run the example server with [tsx](https://tsx.is), which restarts when a file changes. tsx does not check types, so use `npm run typecheck` for that:
 
 ```sh
-npx ts-node-dev --respawn examples/index.ts
+npm run start:watch
 ```
 
 Check the types of the library and the example:
