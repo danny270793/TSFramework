@@ -1,6 +1,10 @@
 import Axios, { AxiosResponse } from 'axios'
 import { Request } from '..'
-import { randomDictionary, port } from './index.test'
+import { describe, expect, test } from 'vitest'
+import { randomDictionary, useApp } from './helpers'
+
+const port: number = 8433
+useApp(port)
 
 describe('test post requests', () => {
     test.each([
