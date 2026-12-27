@@ -303,25 +303,43 @@ export class Router {
         return paramenters
     }
 
-    async iterateOverMiddlewares(
-        req: Request<any>,
-        callbacks: any[],
-    ): Promise<any | undefined> {
-        const first: any = callbacks[0]
-        if (first !== undefined) {
-            const extractedCllbacks: any[] = callbacks.filter(
-                (_, index: number) => index > 0,
-            )
-            const result: any | undefined = await first(
-                req,
-                (newRequest: Request<any>) =>
-                    this.iterateOverMiddlewares(newRequest, extractedCllbacks),
-            )
-            if (result !== undefined) {
-                return result
-            }
+    /**
+     * Runs the middlewares in order. The last step is the route callback, so
+     * when a middleware calls `next` it receives the response of the route
+     *
+     * @param request the request to pass along the chain
+     * @param middlewares middlewares still to run
+     * @param callback the route callback, run after the last middleware
+     * @returns the response of the first middleware that returns one, or of the route
+     */
+    runChain(
+        request: Request<any>,
+        middlewares: MiddlewareCallback<any, any>[],
+        callback: RouterCallback<any, any, any, any>,
+        index: number = 0,
+    ): Promise<unknown> {
+        const middleware: MiddlewareCallback<any, any> | undefined =
+            middlewares[index]
+        if (middleware === undefined) {
+            return callback(request)
         }
-        return undefined
+        return middleware(request, (newRequest: Request<any>) =>
+            this.runChain(newRequest, middlewares, callback, index + 1),
+        )
+    }
+
+    /**
+     * Counts the parts of a route that are fixed text, so `/users/me` is more
+     * specific than `/users/:id`
+     *
+     * @param template route path, e.g. `/users/:id`
+     * @returns the number of parts that are not parameters
+     */
+    specificity(template: string): number {
+        return template
+            .split('/')
+            .filter((part: string) => part !== '' && !part.startsWith(':'))
+            .length
     }
 
     /**
@@ -334,14 +352,20 @@ export class Router {
      */
     sendError(error: unknown, response: Http.ServerResponse) {
         const isBusinessError: boolean = error instanceof BusinessError
+        const isDevelopment: boolean = process.env.APP_MODE === 'DEVELOPMENT'
+        const message: string =
+            error instanceof Error ? error.message : String(error)
         const body: ErrorResponse = {
             type:
                 error instanceof BusinessError
                     ? error.constructor.name
                     : 'InternalServerError',
-            error: error instanceof Error ? error.message : String(error),
+            error:
+                isBusinessError || isDevelopment
+                    ? message
+                    : 'Internal server error',
         }
-        if (process.env.APP_MODE === 'DEVELOPMENT') {
+        if (isDevelopment) {
             const stack: string =
                 error instanceof Error ? (error.stack ?? '') : ''
             body.stacktrace = stack
@@ -382,12 +406,18 @@ export class Router {
         const parsedUrl: URL = new URL(`http://localhost${request.url}`)
         const pathname: string = this.normalizePath(parsedUrl.pathname)
 
-        const keys: string[] = Object.keys(endpoints).filter((endpoint) => {
+        const matches: string[] = Object.keys(endpoints).filter((endpoint) => {
             const available: string = `${prefix}${endpoint}`
             const regexp: string = `^${available.replace(/:\w+/g, '([^/]+)')}$`
-            const matches: RegExpMatchArray | null = pathname.match(regexp)
-            return matches !== null
+            return pathname.match(regexp) !== null
         })
+        const bestSpecificity: number = Math.max(
+            ...matches.map((endpoint: string) => this.specificity(endpoint)),
+        )
+        const keys: string[] = matches.filter(
+            (endpoint: string) =>
+                this.specificity(endpoint) === bestSpecificity,
+        )
         if (keys.length !== 1) {
             console.error(`not found endpoint to url "${pathname}"`)
             response.writeHead(404)
@@ -408,19 +438,14 @@ export class Router {
                 body,
             }
 
-            const middlewareResult: any | undefined =
-                await this.iterateOverMiddlewares(
-                    frameworkRequest,
-                    endpoints[key].middlewares,
-                )
-            if (middlewareResult !== undefined) {
-                response.setHeader('Content-Type', 'application/json')
-                response.write(JSON.stringify(middlewareResult, null, 4))
-                response.end()
-                return
+            const result: unknown = await this.runChain(
+                frameworkRequest,
+                endpoints[key].middlewares,
+                endpoints[key].callback,
+            )
+            if (result === undefined) {
+                throw new Error(`no response for "${pathname}"`)
             }
-
-            const result = await endpoints[key].callback(frameworkRequest)
             response.setHeader('Content-Type', 'application/json')
             response.write(JSON.stringify(result, null, 4))
             response.end()
