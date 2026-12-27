@@ -1,6 +1,6 @@
-import Axios, { AxiosResponse } from 'axios'
-import { Request } from '..'
+import Axios, { type AxiosResponse } from 'axios'
 import { describe, expect, test } from 'vitest'
+import type { Request } from '..'
 import { randomDictionary, useApp } from './helpers'
 
 const port: number = 8433
@@ -14,7 +14,6 @@ describe('test post requests', () => {
     ])(
         'check if parses body data',
         async (dictionary: { [key: string]: string }) => {
-            /* eslint-disable @typescript-eslint/no-explicit-any */
             const response: AxiosResponse<Request<any>> = await Axios({
                 method: 'post',
                 url: `http://127.0.0.1:${port}/api/users`,
@@ -28,7 +27,7 @@ describe('test post requests', () => {
             expect(response.data.parameters).toStrictEqual({})
             expect(response.data.query).toStrictEqual({})
             expect(response.data.body).toStrictEqual(dictionary)
-        }
+        },
     )
     test.each([
         randomDictionary(Math.random() * 10),
@@ -38,7 +37,7 @@ describe('test post requests', () => {
         'check if parses query arguments',
         async (dictionary: { [key: string]: string }) => {
             const urlSearchParams: URLSearchParams = new URLSearchParams(
-                dictionary
+                dictionary,
             )
             const response: AxiosResponse<Request<any>> = await Axios({
                 method: 'post',
@@ -49,7 +48,7 @@ describe('test post requests', () => {
             expect(response.data.parameters).toStrictEqual({})
             expect(response.data.query).toStrictEqual(dictionary)
             expect(response.data.body).toStrictEqual({})
-        }
+        },
     )
     test.each([
         randomDictionary(Math.random() * 10),
@@ -60,7 +59,7 @@ describe('test post requests', () => {
         async (dictionary: { [key: string]: string }) => {
             const random: string = `${Math.random()}`
             const urlSearchParams: URLSearchParams = new URLSearchParams(
-                dictionary
+                dictionary,
             )
             const response: AxiosResponse<Request<any>> = await Axios({
                 method: 'post',
@@ -71,7 +70,7 @@ describe('test post requests', () => {
             expect(response.data.parameters).toStrictEqual({ id: random })
             expect(response.data.query).toStrictEqual(dictionary)
             expect(response.data.body).toStrictEqual({})
-        }
+        },
     )
     test.each([Math.random(), Math.random(), Math.random()])(
         'check if parses url arguments',
@@ -86,7 +85,7 @@ describe('test post requests', () => {
             expect(response.data.parameters).toStrictEqual({ id: `${random}` })
             expect(response.data.query).toStrictEqual({})
             expect(response.data.body).toStrictEqual({})
-        }
+        },
     )
     test.each([
         [Math.random(), Math.random()],
@@ -101,7 +100,7 @@ describe('test post requests', () => {
             })
             expect(response.data.method).toBe('POST')
             expect(response.data.url).toBe(
-                `/api/users/${random1}/location/${random2}`
+                `/api/users/${random1}/location/${random2}`,
             )
             expect(response.data.parameters).toStrictEqual({
                 user_id: `${random1}`,
@@ -109,6 +108,6 @@ describe('test post requests', () => {
             })
             expect(response.data.query).toStrictEqual({})
             expect(response.data.body).toStrictEqual({})
-        }
+        },
     )
 })
