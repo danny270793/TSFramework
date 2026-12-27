@@ -1,6 +1,6 @@
-import Axios, { AxiosResponse } from 'axios'
-import { Request } from '..'
+import Axios, { type AxiosResponse } from 'axios'
 import { describe, expect, test } from 'vitest'
+import type { Request } from '..'
 import { randomDictionary, useApp } from './helpers'
 
 const port: number = 8432
@@ -15,9 +15,8 @@ describe('test get requests', () => {
         'check if parses query arguments',
         async (dictionary: { [key: string]: string }) => {
             const urlSearchParams: URLSearchParams = new URLSearchParams(
-                dictionary
+                dictionary,
             )
-            /* eslint-disable @typescript-eslint/no-explicit-any */
             const response: AxiosResponse<Request<any>> = await Axios({
                 method: 'get',
                 url: `http://127.0.0.1:${port}/api/users?${urlSearchParams.toString()}`,
@@ -27,7 +26,7 @@ describe('test get requests', () => {
             expect(response.data.parameters).toStrictEqual({})
             expect(response.data.query).toStrictEqual(dictionary)
             expect(response.data.body).toStrictEqual({})
-        }
+        },
     )
     test.each([Math.random(), Math.random(), Math.random()])(
         'check if parses url arguments',
@@ -42,7 +41,7 @@ describe('test get requests', () => {
             expect(response.data.parameters).toStrictEqual({ id: `${random}` })
             expect(response.data.query).toStrictEqual({})
             expect(response.data.body).toStrictEqual({})
-        }
+        },
     )
     test.each([
         randomDictionary(Math.random() * 10),
@@ -53,9 +52,8 @@ describe('test get requests', () => {
         async (dictionary: { [key: string]: string }) => {
             const random: string = `${Math.random()}`
             const urlSearchParams: URLSearchParams = new URLSearchParams(
-                dictionary
+                dictionary,
             )
-            /* eslint-disable @typescript-eslint/no-explicit-any */
             const response: AxiosResponse<Request<any>> = await Axios({
                 method: 'get',
                 url: `http://127.0.0.1:${port}/api/users/${random}?${urlSearchParams.toString()}`,
@@ -65,7 +63,7 @@ describe('test get requests', () => {
             expect(response.data.parameters).toStrictEqual({ id: random })
             expect(response.data.query).toStrictEqual(dictionary)
             expect(response.data.body).toStrictEqual({})
-        }
+        },
     )
     test.each([
         [Math.random(), Math.random()],
@@ -74,14 +72,13 @@ describe('test get requests', () => {
     ])(
         'check if parses multiple url arguments',
         async (random1: number, random2: number) => {
-            /* eslint-disable @typescript-eslint/no-explicit-any */
             const response: AxiosResponse<Request<any>> = await Axios({
                 method: 'get',
                 url: `http://127.0.0.1:${port}/api/users/${random1}/location/${random2}`,
             })
             expect(response.data.method).toBe('GET')
             expect(response.data.url).toBe(
-                `/api/users/${random1}/location/${random2}`
+                `/api/users/${random1}/location/${random2}`,
             )
             expect(response.data.parameters).toStrictEqual({
                 user_id: `${random1}`,
@@ -89,6 +86,6 @@ describe('test get requests', () => {
             })
             expect(response.data.query).toStrictEqual({})
             expect(response.data.body).toStrictEqual({})
-        }
+        },
     )
 })
