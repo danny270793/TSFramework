@@ -1,83 +1,249 @@
+<div align="center">
+
 # TSFramework
 
+**A small TypeScript web framework built on Node's `http` module, made for learning how routing works.**
+
 ![NPM Type Definitions](https://img.shields.io/npm/types/%40danny270793%2Ftsframework)
-
-[![install size](https://packagephobia.com/badge?p=@danny270793/tsframework)](https://packagephobia.com/result?p=@danny270793/tsframework)
-![NPM Unpacked Size](https://img.shields.io/npm/unpacked-size/%40danny270793%2Ftsframework)
-![GitHub repo size](https://img.shields.io/github/repo-size/danny270793/tsframework)
-![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/danny270793/TSFramework)
-![npm bundle size (scoped)](https://img.shields.io/bundlephobia/min/%40danny270793/tsframework)
-
-![GitHub commit activity](https://img.shields.io/github/commit-activity/m/danny270793/TSFramework)
+![NPM Version](https://img.shields.io/npm/v/%40danny270793%2Ftsframework)
 ![NPM Downloads](https://img.shields.io/npm/dy/%40danny270793%2Ftsframework)
-![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/danny270793/TSFramework/total)
+![GitHub repo size](https://img.shields.io/github/repo-size/danny270793/TSFramework)
+![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/danny270793/TSFramework)
+![GitHub commit activity](https://img.shields.io/github/commit-activity/m/danny270793/TSFramework)
+![GitHub License](https://img.shields.io/github/license/danny270793/TSFramework)
+![GitHub Tag](https://img.shields.io/github/v/tag/danny270793/TSFramework)
 
-TSFramework is typescript microframework for an educational porposes
+</div>
 
-## Instalation
+---
 
-Install package from public registry
+Register a route, return an object, and the framework sends it back as JSON:
 
-```bash
+```ts
+usersRouter.get('/:userId', [], async (request: GetRequest<{ userId: string }>) => {
+    return { id: request.parameters.userId }
+})
+```
+
+It has no runtime dependencies. It runs on Node.js.
+
+## Table of contents
+
+- [Features](#features)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Routes](#routes)
+- [Requests](#requests)
+- [Middlewares](#middlewares)
+- [Errors](#errors)
+- [Environment](#environment)
+- [Development](#development)
+- [License](#license)
+- [Follow me](#follow-me)
+
+## Features
+
+| | |
+|---|---|
+| 🛣️ **Routes for every verb** | `get`, `post`, `put`, `patch` and `delete`, with the path as a template such as `/users/:userId`. |
+| 🧾 **Typed requests** | Body, url parameters and query string are typed per route. |
+| 🔗 **Middlewares** | A chain that runs before each route, and can stop the request early. |
+| 🚨 **JSON errors** | Errors become a JSON response with a status code and a `type`. |
+| 📦 **No dependencies** | Only what ships with Node.js. |
+
+## Installation
+
+```sh
 npm install @danny270793/tsframework
 ```
 
-## Example
+## Quick start
 
-Import the library
-
-```ts
-import { TSFramework, Router, Request } from '@danny270793/tsframework'
-```
-
-Create how many routers you need
+Create `index.ts`:
 
 ```ts
+import { TSFramework, Router, Request, GetRequest } from '@danny270793/tsframework'
+
 const apiRouter: Router = new Router()
-```
 
-Register a callback for the path `/users/:user_id/location/:location_id` just for `get` requests<br>
-Notice that the callback must return something, the framework serializes that return to json automatically before sent it back to the client
-
-```ts
 apiRouter.get(
     '/users/:user_id/location/:location_id',
-    async (request: Request<any>): Promise<Request<any>> => {
-        return request
+    [],
+    async (request: GetRequest<{ user_id: string; location_id: string }>) => {
+        return request.parameters
     }
 )
-```
 
-Create a `TSFramework` instance and `set` it the router with a prefix, then run the web server in an specific port
-
-```ts
-const port: number = 8000
 const app: TSFramework = new TSFramework()
 app.set('/api', apiRouter)
-app.run(port)
+app.run(8000)
 ```
 
-Test the library
+Call it:
 
-```bash
-curl -X GET http://127.0.0.1:8000//users/25/location/35?key1=value1&key2=value2
+```sh
+curl http://localhost:8000/api/users/25/location/35
 ```
+
+```json
+{
+    "user_id": "25",
+    "location_id": "35"
+}
+```
+
+## Routes
+
+Create one `Router` for each group of routes, then mount it on a prefix with `app.set`. The prefix plus the route path is the full url, so `/users` mounted on `/api` answers at `/api/users`.
+
+```ts
+const usersRouter: Router = new Router()
+
+usersRouter.post('/', [], async (request: Request<{ name: string }>) => { /* ... */ })
+usersRouter.get('/:userId', [], async (request: GetRequest<{ userId: string }>) => { /* ... */ })
+usersRouter.delete('/:userId', [], async (request: GetRequest<{ userId: string }>) => { /* ... */ })
+
+app.set('/api/users', usersRouter)
+```
+
+- The method is the function name: `get`, `post`, `put`, `patch` or `delete`.
+- The second argument is the list of [middlewares](#middlewares). Use `[]` when there are none.
+- A trailing slash does not matter: `/api/users` and `/api/users/` reach the same route.
+- A route can return any value. The framework sends it as JSON with status `200`.
+- A path can't use the same parameter name twice, for example `/:id/:id`.
+
+## Requests
+
+Every route receives a `request` with these fields:
+
+| Field | Contains |
+|---|---|
+| `method` | `GET`, `POST`, ... |
+| `url` | The path, without the query string. |
+| `parameters` | Values from the path template, `/users/:userId` gives `{ userId }`. |
+| `query` | Values from the query string, `?page=2` gives `{ page: '2' }`. A key that repeats is joined with commas. |
+| `headers` | The request headers. |
+| `body` | The json body, or `{}` when there is none. |
+
+`Request` takes three type parameters, in this order: body, parameters and query. All of them are optional:
+
+```ts
+Request<CreateUser>                        // body is CreateUser
+Request<CreateUser, { id: string }>        // and parameters are { id }
+Request<unknown, { id: string }>           // no body, only parameters
+```
+
+For `get` and `delete` routes there is usually no body, so `GetRequest` is a shortcut for that:
+
+```ts
+GetRequest<{ userId: string }>             // same as Request<unknown, { userId: string }>
+GetRequest<{ userId: string }, { page: string }>   // parameters and query
+```
+
+The types describe your code, they don't check the incoming data. If you need the body to be validated, check it inside the route.
+
+## Middlewares
+
+A middleware runs before the route, receives the `request` and a `next` function, and returns what the route would return:
+
+```ts
+import { MiddlewareCallback, NextCallback, Request } from '@danny270793/tsframework'
+
+export const LoggerMiddleware: MiddlewareCallback = async (
+    request: Request,
+    next: NextCallback
+): Promise<unknown> => {
+    const start: number = Date.now()
+    const result: unknown = await next(request)
+    console.log(`${request.method} ${request.url} ${Date.now() - start}ms`)
+    return result
+}
+```
+
+Add it to the route, in the order you want it to run:
+
+```ts
+usersRouter.get('/:userId', [LoggerMiddleware], async (request) => { /* ... */ })
+```
+
+- Call `next(request)` to continue. To answer the request yourself, return a value without calling `next`: the route is skipped and that value is sent as the response.
+- `Request`, `NextCallback` and `MiddlewareCallback` take optional type parameters: `MiddlewareCallback<Body, Response>` when a middleware needs a specific body type, `Request` alone when it doesn't read the body.
+
+## Errors
+
+When a middleware or a route throws, the framework answers with a JSON body:
+
+```json
+{
+    "type": "UserNotFoundError",
+    "error": "user 42 not found"
+}
+```
+
+There are two kinds of error:
+
+| Thrown | Status | `type` |
+|---|---|---|
+| A class that extends `BusinessError` | `422` | the class name |
+| Anything else | `500` | `InternalServerError` |
+
+Create your own errors on purpose by extending `BusinessError`:
+
+```ts
+import { BusinessError } from '@danny270793/tsframework'
+
+export class UserNotFoundError extends BusinessError {}
+```
+
+```ts
+throw new UserNotFoundError(`user ${userId} not found`)
+```
+
+With `APP_MODE=DEVELOPMENT`, the body also has a `stacktrace` array with the lines of the stack. Other modes leave it out.
+
+## Environment
+
+| Variable | Values | Effect |
+|---|---|---|
+| `APP_MODE` | `DEVELOPMENT` | Adds `stacktrace` to error responses. |
+
+## Development
+
+Clone the repository and install the dependencies:
+
+```sh
+npm install
+```
+
+Run the example server, which restarts when a file changes:
+
+```sh
+npx ts-node-dev --respawn examples/index.ts
+```
+
+Build the package into `build/`:
+
+```sh
+npm run build
+```
+
+The layout of the repository:
+
+```text
+src/
+    app/          TSFramework, the server that dispatches requests
+    routes/       Router, the request types and the middleware types
+    exceptions/   BusinessError, the parent of the errors you throw on purpose
+examples/         a small app that uses the framework
+```
+
+## License
+
+MIT. See [license.md](license.md).
 
 ## Follow me
 
 [![YouTube](https://img.shields.io/badge/YouTube-%23FF0000.svg?style=for-the-badge&logo=YouTube&logoColor=white)](https://www.youtube.com/channel/UC5MAQWU2s2VESTXaUo-ysgg)
 [![GitHub](https://img.shields.io/badge/github-%23121011.svg?style=for-the-badge&logo=github&logoColor=white)](https://www.github.com/danny270793/)
-[![LinkedIn](https://img.shields.io/badge/linkedin-%230077B5.svg?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwLDAsMjU2LDI1NiIgd2lkdGg9IjUwcHgiIGhlaWdodD0iNTBweCIgZmlsbC1ydWxlPSJub256ZXJvIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLXJ1bGU9Im5vbnplcm8iIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2UtZGFzaGFycmF5PSIiIHN0cm9rZS1kYXNob2Zmc2V0PSIwIiBmb250LWZhbWlseT0ibm9uZSIgZm9udC13ZWlnaHQ9Im5vbmUiIGZvbnQtc2l6ZT0ibm9uZSIgdGV4dC1hbmNob3I9Im5vbmUiIHN0eWxlPSJtaXgtYmxlbmQtbW9kZTogbm9ybWFsIj48ZyB0cmFuc2Zvcm09InNjYWxlKDUuMTIsNS4xMikiPjxwYXRoIGQ9Ik00MSw0aC0zMmMtMi43NiwwIC01LDIuMjQgLTUsNXYzMmMwLDIuNzYgMi4yNCw1IDUsNWgzMmMyLjc2LDAgNSwtMi4yNCA1LC01di0zMmMwLC0yLjc2IC0yLjI0LC01IC01LC01ek0xNywyMHYxOWgtNnYtMTl6TTExLDE0LjQ3YzAsLTEuNCAxLjIsLTIuNDcgMywtMi40N2MxLjgsMCAyLjkzLDEuMDcgMywyLjQ3YzAsMS40IC0xLjEyLDIuNTMgLTMsMi41M2MtMS44LDAgLTMsLTEuMTMgLTMsLTIuNTN6TTM5LDM5aC02YzAsMCAwLC05LjI2IDAsLTEwYzAsLTIgLTEsLTQgLTMuNSwtNC4wNGgtMC4wOGMtMi40MiwwIC0zLjQyLDIuMDYgLTMuNDIsNC4wNGMwLDAuOTEgMCwxMCAwLDEwaC02di0xOWg2djIuNTZjMCwwIDEuOTMsLTIuNTYgNS44MSwtMi41NmMzLjk3LDAgNy4xOSwyLjczIDcuMTksOC4yNnoiPjwvcGF0aD48L2c+PC9nPjwvc3ZnPg==&logoColor=white&style=for-the-badge)](https://www.linkedin.com/in/danny270793)
-
-## LICENSE
-
-[![GitHub License](https://img.shields.io/github/license/danny270793/TSFramework)](license.md)
-
-## Version
-
-![GitHub Tag](https://img.shields.io/github/v/tag/danny270793/TSFramework)
-![GitHub Release](https://img.shields.io/github/v/release/danny270793/tsframework)
-![GitHub package.json version](https://img.shields.io/github/package-json/v/danny270793/tsframework)
-![NPM Version](https://img.shields.io/npm/v/%40danny270793%2Ftsframework)
-
-Last update 09/03/2023
+[![LinkedIn](https://img.shields.io/badge/linkedin-%230077B5.svg?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/danny270793)
+[![Website](https://img.shields.io/badge/website-%23000000.svg?style=for-the-badge&logo=githubpages&logoColor=white)](https://danny270793.github.io/)

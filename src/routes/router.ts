@@ -1,6 +1,6 @@
 import Http, { IncomingHttpHeaders } from 'http'
-import { ParsedUrlQuery } from 'querystring'
-import Url, { UrlWithParsedQuery } from 'url'
+import { URL, URLSearchParams } from 'url'
+import { BusinessError } from '../exceptions/business-error'
 
 export enum HttpVerb {
     GET = 'GET',
@@ -11,29 +11,61 @@ export enum HttpVerb {
 }
 
 /**
- * The http request representation
+ * Url parameters, query string and headers when no type is given
  */
-export interface Request<T> {
+export type StringMap = { [key: string]: string }
+
+/**
+ * The http request representation, all the type parameters are optional
+ *
+ * @typeParam Body type of the json body
+ * @typeParam Params type of the url parameters
+ * @typeParam Query type of the query string
+ */
+export interface Request<Body = unknown, Params = StringMap, Query = StringMap> {
     method: string
     url: string
-    parameters: { [key: string]: string }
-    query: { [key: string]: string }
-    headers: { [key: string]: string }
-    body: T
+    parameters: Params
+    query: Query
+    headers: StringMap
+    body: Body
 }
 
-export type RouterCallback<Req, Res> = (request: Request<Req>) => Promise<Res>
-export type MiddlewareCallback<Req, Res> = (
-    request: Request<Req>,
-    next: NextCallback<Req, Res>
+/**
+ * A request without body, for get and delete routes
+ */
+export type GetRequest<Params = StringMap, Query = StringMap> = Request<
+    unknown,
+    Params,
+    Query
+>
+
+export type RouterCallback<
+    Body = unknown,
+    Res = unknown,
+    Params = StringMap,
+    Query = StringMap,
+> = (request: Request<Body, Params, Query>) => Promise<Res>
+export type MiddlewareCallback<Body = unknown, Res = unknown> = (
+    request: Request<Body>,
+    next: NextCallback<Body, Res>
 ) => Promise<Res | undefined>
-export type NextCallback<Req, Res> = (
-    request: Request<Req>
+export type NextCallback<Body = unknown, Res = unknown> = (
+    request: Request<Body>
 ) => Promise<Res | undefined>
+
+/**
+ * Json returned when a middleware or a route throws
+ */
+export interface ErrorResponse {
+    type: string
+    error: string
+    stacktrace?: string[]
+}
 export type Endpoint = {
     /* eslint-disable @typescript-eslint/no-explicit-any */
     [prefix: string]: {
-        callback: RouterCallback<any, any>
+        callback: RouterCallback<any, any, any, any>
         middlewares: MiddlewareCallback<any, any>[]
     }
 }
@@ -83,15 +115,27 @@ export class Router {
             paramenters.push(key)
         }
     }
-    setEndpoint<Req, Res>(
+    /**
+     * Removes the trailing slash so '/users/' and '/users' are the same route,
+     * the root path '/' becomes ''
+     *
+     * @param path path or pathname to normalize
+     * @returns the path without the trailing slash
+     */
+    normalizePath(path: string): string {
+        return path.endsWith('/') ? path.slice(0, -1) : path
+    }
+
+    setEndpoint(
         method: HttpVerb,
         path: string,
-        middlewares: MiddlewareCallback<Req, Res>[],
-        callback: RouterCallback<Req, Res>
+        middlewares: MiddlewareCallback<any, any>[],
+        callback: RouterCallback<any, any, any, any>
     ) {
-        this.checkUrlParametersFormat(path)
+        const normalized: string = this.normalizePath(path)
+        this.checkUrlParametersFormat(normalized)
 
-        this.endpoints[method][path] = {
+        this.endpoints[method][normalized] = {
             callback,
             middlewares,
         }
@@ -100,12 +144,17 @@ export class Router {
      * Register a callback to specific path for get methods
      *
      * @param path path to register the callback
+     * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    get<Req, Res>(
+    get<
+        Params = StringMap,
+        Query = StringMap,
+        Res = unknown,
+    >(
         path: string,
-        middlewares: MiddlewareCallback<Req, Res>[],
-        callback: RouterCallback<Req, Res>
+        middlewares: MiddlewareCallback<any, any>[],
+        callback: RouterCallback<unknown, Res, Params, Query>
     ) {
         this.setEndpoint(HttpVerb.GET, path, middlewares, callback)
     }
@@ -113,12 +162,18 @@ export class Router {
      * Register a callback to specific path for post methods
      *
      * @param path path to register the callback
+     * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    post<Req, Res>(
+    post<
+        Body = unknown,
+        Res = unknown,
+        Params = StringMap,
+        Query = StringMap,
+    >(
         path: string,
-        middlewares: MiddlewareCallback<Req, Res>[],
-        callback: RouterCallback<Req, Res>
+        middlewares: MiddlewareCallback<any, any>[],
+        callback: RouterCallback<Body, Res, Params, Query>
     ) {
         this.setEndpoint(HttpVerb.POST, path, middlewares, callback)
     }
@@ -126,12 +181,18 @@ export class Router {
      * Register a callback to specific path for patch methods
      *
      * @param path path to register the callback
+     * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    patch<Req, Res>(
+    patch<
+        Body = unknown,
+        Res = unknown,
+        Params = StringMap,
+        Query = StringMap,
+    >(
         path: string,
-        middlewares: MiddlewareCallback<Req, Res>[],
-        callback: RouterCallback<Req, Res>
+        middlewares: MiddlewareCallback<any, any>[],
+        callback: RouterCallback<Body, Res, Params, Query>
     ) {
         this.setEndpoint(HttpVerb.PATCH, path, middlewares, callback)
     }
@@ -139,12 +200,18 @@ export class Router {
      * Register a callback to specific path for put methods
      *
      * @param path path to register the callback
+     * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    put<Req, Res>(
+    put<
+        Body = unknown,
+        Res = unknown,
+        Params = StringMap,
+        Query = StringMap,
+    >(
         path: string,
-        middlewares: MiddlewareCallback<Req, Res>[],
-        callback: RouterCallback<Req, Res>
+        middlewares: MiddlewareCallback<any, any>[],
+        callback: RouterCallback<Body, Res, Params, Query>
     ) {
         this.setEndpoint(HttpVerb.PUT, path, middlewares, callback)
     }
@@ -152,27 +219,32 @@ export class Router {
      * Register a callback to specific path for delete methods
      *
      * @param path path to register the callback
+     * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    delete<Req, Res>(
+    delete<
+        Params = StringMap,
+        Query = StringMap,
+        Res = unknown,
+    >(
         path: string,
-        middlewares: MiddlewareCallback<Req, Res>[],
-        callback: RouterCallback<Req, Res>
+        middlewares: MiddlewareCallback<any, any>[],
+        callback: RouterCallback<unknown, Res, Params, Query>
     ) {
         this.setEndpoint(HttpVerb.DELETE, path, middlewares, callback)
     }
 
     /**
-     * Parses the query as a dictionary
+     * Parses the query as a dictionary, repeated keys are joined with a comma
      *
-     * @param parsedUrlQuery the query parsed
+     * @param searchParams the query of the url
      * @returns the query as a dictionary
      */
-    parseQuery(parsedUrlQuery: ParsedUrlQuery): { [key: string]: string } {
-        const query: { [key: string]: string } = {}
-        Object.keys(parsedUrlQuery).map(
-            (key) => (query[key] = `${parsedUrlQuery[key]}`)
-        )
+    parseQuery(searchParams: URLSearchParams): StringMap {
+        const query: StringMap = {}
+        searchParams.forEach((_, key: string) => {
+            query[key] = searchParams.getAll(key).join(',')
+        })
         return query
     }
 
@@ -273,6 +345,37 @@ export class Router {
     }
 
     /**
+     * Answer with the error as json: a BusinessError is a 422 with the name of
+     * its class as type, anything else is a 500. The stacktrace is only added
+     * when the APP_MODE environment variable is DEVELOPMENT
+     *
+     * @param error what the middleware or the callback threw
+     * @param response object to send http responses
+     */
+    sendError(error: unknown, response: Http.ServerResponse) {
+        const isBusinessError: boolean = error instanceof BusinessError
+        const body: ErrorResponse = {
+            type:
+                error instanceof BusinessError
+                    ? error.constructor.name
+                    : 'InternalServerError',
+            error: error instanceof Error ? error.message : String(error),
+        }
+        if (process.env.APP_MODE === 'DEVELOPMENT') {
+            const stack: string =
+                error instanceof Error ? error.stack ?? '' : ''
+            body.stacktrace = stack
+                .split('\n')
+                .map((line: string) => line.trim())
+                .filter((line: string) => line.startsWith('at '))
+        }
+        response.writeHead(isBusinessError ? 422 : 500, {
+            'Content-Type': 'application/json',
+        })
+        response.end(JSON.stringify(body, null, 4))
+    }
+
+    /**
      * Execute the callback for the select prefix and request
      *
      * @param endpoints dictionary of callbacks that matches the method
@@ -295,14 +398,9 @@ export class Router {
         }
         const method: string = request.method
 
-        const urlWithParsedQuery: UrlWithParsedQuery = Url.parse(
-            request.url,
-            true
-        )
-        if (urlWithParsedQuery.pathname === null) {
-            throw new Error('invalid pathname in the url parsed')
-        }
-        const pathname: string = urlWithParsedQuery.pathname
+        // request.url only has the path and query, the host is a placeholder
+        const parsedUrl: URL = new URL(`http://localhost${request.url}`)
+        const pathname: string = this.normalizePath(parsedUrl.pathname)
 
         const keys: string[] = Object.keys(endpoints).filter((endpoint) => {
             const available: string = `${prefix}${endpoint}`
@@ -326,7 +424,7 @@ export class Router {
                 url: pathname,
                 parameters: this.parseParameters(`${prefix}${key}`, pathname),
                 headers: this.parseHeaders(request.headers),
-                query: this.parseQuery(urlWithParsedQuery.query),
+                query: this.parseQuery(parsedUrl.searchParams),
                 body,
             }
 
@@ -347,10 +445,8 @@ export class Router {
             response.write(JSON.stringify(result, null, 4))
             response.end()
         } catch (error) {
-            console.error(`error parsing body`)
             console.error(error)
-            response.writeHead(500)
-            response.end()
+            this.sendError(error, response)
         }
     }
 
