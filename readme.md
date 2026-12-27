@@ -111,6 +111,8 @@ app.set('/api/users', usersRouter)
 - A trailing slash does not matter: `/api/users` and `/api/users/` reach the same route.
 - A route can return any value. The framework sends it as JSON with status `200`.
 - A path can't use the same parameter name twice, for example `/:id/:id`.
+- When two paths match, the one with more fixed text wins: `/users/me` beats `/users/:id`.
+- When two prefixes match, the longer one wins: a router on `/api/users` is used before one on `/api`. A request that the longer router doesn't have is not passed to the shorter one.
 
 ## Requests
 
@@ -166,7 +168,9 @@ Add it to the route, in the order you want it to run:
 usersRouter.get('/:userId', [LoggerMiddleware], async (request) => { /* ... */ })
 ```
 
-- Call `next(request)` to continue. To answer the request yourself, return a value without calling `next`: the route is skipped and that value is sent as the response.
+- Call `next(request)` to continue. `next` returns the response of the route, so a middleware can change it.
+- To answer the request yourself, return a value without calling `next`: the route is skipped and that value is sent as the response.
+- A middleware that returns nothing, without calling `next`, gets a `500`.
 - `Request`, `NextCallback` and `MiddlewareCallback` take optional type parameters: `MiddlewareCallback<Body, Response>` when a middleware needs a specific body type, `Request` alone when it doesn't read the body.
 
 ## Errors
@@ -199,7 +203,9 @@ export class UserNotFoundError extends BusinessError {}
 throw new UserNotFoundError(`user ${userId} not found`)
 ```
 
-With `APP_MODE=DEVELOPMENT`, the body also has a `stacktrace` array with the lines of the stack. Other modes leave it out.
+Outside development, other errors say `Internal server error` instead of their message, so internal details don't leak. The real error is still logged on the server.
+
+With `APP_MODE=DEVELOPMENT`, the body shows the real message and also has a `stacktrace` array with the lines of the stack.
 
 ## Environment
 
