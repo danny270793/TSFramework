@@ -45,8 +45,15 @@ export class TSFramework {
                     return
                 }
 
-                const routerKeys: string[] = Object.keys(this.routers).filter(
+                // when several prefixes match, the longest one is the most specific
+                const matchingKeys: string[] = Object.keys(this.routers).filter(
                     (key: string) => url.startsWith(key),
+                )
+                const longest: number = Math.max(
+                    ...matchingKeys.map((key: string) => key.length),
+                )
+                const routerKeys: string[] = matchingKeys.filter(
+                    (key: string) => key.length === longest,
                 )
                 if (routerKeys.length !== 1) {
                     console.error(`not found router for url "${url}"`)
