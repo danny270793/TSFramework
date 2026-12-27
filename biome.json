@@ -6,7 +6,13 @@
         "useIgnoreFile": true
     },
     "files": {
-        "includes": ["**", "!**/*.md"]
+        "includes": [
+            "**",
+            "!**/*.md",
+            "!release-please-config.json",
+            "!.release-please-manifest.json",
+            "!**/*.yml"
+        ]
     },
     "formatter": {
         "indentStyle": "space",
