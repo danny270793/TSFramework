@@ -1,5 +1,5 @@
-import Http, { Server } from 'http'
-import { Router } from '../routes/router'
+import Http, { type Server } from 'node:http'
+import type { Router } from '../routes/router'
 
 /**
  * App that andle routers and runs the server
@@ -33,7 +33,10 @@ export class TSFramework {
         }
 
         this.server = Http.createServer(
-            async (request: Http.IncomingMessage, response: Http.ServerResponse) => {
+            async (
+                request: Http.IncomingMessage,
+                response: Http.ServerResponse,
+            ) => {
                 const url: string | undefined = request.url
                 if (url === undefined) {
                     console.error('url of the request not defined')
@@ -43,7 +46,7 @@ export class TSFramework {
                 }
 
                 const routerKeys: string[] = Object.keys(this.routers).filter(
-                    (key: string) => url.startsWith(key)
+                    (key: string) => url.startsWith(key),
                 )
                 if (routerKeys.length !== 1) {
                     console.error(`not found router for url "${url}"`)
@@ -57,14 +60,14 @@ export class TSFramework {
                     await this.routers[routerKey].enroute(
                         routerKey,
                         request,
-                        response
+                        response,
                     )
                 } catch (error) {
                     console.error(error)
                     response.writeHead(500)
                     response.end()
                 }
-            }
+            },
         ).listen(port)
     }
     /**
