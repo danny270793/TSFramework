@@ -221,6 +221,12 @@ Run the example server, which restarts when a file changes:
 npx ts-node-dev --respawn examples/index.ts
 ```
 
+Check the types of the library and the example:
+
+```sh
+npm run typecheck
+```
+
 Build the package into `build/`:
 
 ```sh
