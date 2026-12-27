@@ -233,6 +233,13 @@ Check the types of the library, the example and the tests:
 npm run typecheck
 ```
 
+Lint and format with [Biome](https://biomejs.dev):
+
+```sh
+npm run lint      # report problems
+npm run format    # fix them
+```
+
 Build the package into `build/`:
 
 ```sh

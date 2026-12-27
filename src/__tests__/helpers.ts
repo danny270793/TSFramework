@@ -1,5 +1,5 @@
 import { afterAll, beforeAll } from 'vitest'
-import { TSFramework, Router, Request } from '..'
+import { type Request, Router, TSFramework } from '..'
 
 export function randomDictionary(quantity: number): { [key: string]: string } {
     const dictionary: { [key: string]: string } = {}
@@ -9,7 +9,6 @@ export function randomDictionary(quantity: number): { [key: string]: string } {
     return dictionary
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 async function echo(request: Request<any>): Promise<Request<any>> {
     return request
 }

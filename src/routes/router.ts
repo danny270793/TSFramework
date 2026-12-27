@@ -1,5 +1,6 @@
-import Http, { IncomingHttpHeaders } from 'http'
-import { URL, URLSearchParams } from 'url'
+import type Http from 'node:http'
+import type { IncomingHttpHeaders } from 'node:http'
+import { URL, type URLSearchParams } from 'node:url'
 import { BusinessError } from '../exceptions/business-error'
 
 export enum HttpVerb {
@@ -22,7 +23,11 @@ export type StringMap = { [key: string]: string }
  * @typeParam Params type of the url parameters
  * @typeParam Query type of the query string
  */
-export interface Request<Body = unknown, Params = StringMap, Query = StringMap> {
+export interface Request<
+    Body = unknown,
+    Params = StringMap,
+    Query = StringMap,
+> {
     method: string
     url: string
     parameters: Params
@@ -48,10 +53,10 @@ export type RouterCallback<
 > = (request: Request<Body, Params, Query>) => Promise<Res>
 export type MiddlewareCallback<Body = unknown, Res = unknown> = (
     request: Request<Body>,
-    next: NextCallback<Body, Res>
+    next: NextCallback<Body, Res>,
 ) => Promise<Res | undefined>
 export type NextCallback<Body = unknown, Res = unknown> = (
-    request: Request<Body>
+    request: Request<Body>,
 ) => Promise<Res | undefined>
 
 /**
@@ -63,7 +68,6 @@ export interface ErrorResponse {
     stacktrace?: string[]
 }
 export type Endpoint = {
-    /* eslint-disable @typescript-eslint/no-explicit-any */
     [prefix: string]: {
         callback: RouterCallback<any, any, any, any>
         middlewares: MiddlewareCallback<any, any>[]
@@ -109,7 +113,7 @@ export class Router {
             const key: string = urlRequestedMatches[index].slice(1)
             if (paramenters.includes(key)) {
                 throw Error(
-                    `url "${url}" have parameter "${key}" more than once`
+                    `url "${url}" have parameter "${key}" more than once`,
                 )
             }
             paramenters.push(key)
@@ -130,7 +134,7 @@ export class Router {
         method: HttpVerb,
         path: string,
         middlewares: MiddlewareCallback<any, any>[],
-        callback: RouterCallback<any, any, any, any>
+        callback: RouterCallback<any, any, any, any>,
     ) {
         const normalized: string = this.normalizePath(path)
         this.checkUrlParametersFormat(normalized)
@@ -147,14 +151,10 @@ export class Router {
      * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    get<
-        Params = StringMap,
-        Query = StringMap,
-        Res = unknown,
-    >(
+    get<Params = StringMap, Query = StringMap, Res = unknown>(
         path: string,
         middlewares: MiddlewareCallback<any, any>[],
-        callback: RouterCallback<unknown, Res, Params, Query>
+        callback: RouterCallback<unknown, Res, Params, Query>,
     ) {
         this.setEndpoint(HttpVerb.GET, path, middlewares, callback)
     }
@@ -165,15 +165,10 @@ export class Router {
      * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    post<
-        Body = unknown,
-        Res = unknown,
-        Params = StringMap,
-        Query = StringMap,
-    >(
+    post<Body = unknown, Res = unknown, Params = StringMap, Query = StringMap>(
         path: string,
         middlewares: MiddlewareCallback<any, any>[],
-        callback: RouterCallback<Body, Res, Params, Query>
+        callback: RouterCallback<Body, Res, Params, Query>,
     ) {
         this.setEndpoint(HttpVerb.POST, path, middlewares, callback)
     }
@@ -184,15 +179,10 @@ export class Router {
      * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    patch<
-        Body = unknown,
-        Res = unknown,
-        Params = StringMap,
-        Query = StringMap,
-    >(
+    patch<Body = unknown, Res = unknown, Params = StringMap, Query = StringMap>(
         path: string,
         middlewares: MiddlewareCallback<any, any>[],
-        callback: RouterCallback<Body, Res, Params, Query>
+        callback: RouterCallback<Body, Res, Params, Query>,
     ) {
         this.setEndpoint(HttpVerb.PATCH, path, middlewares, callback)
     }
@@ -203,15 +193,10 @@ export class Router {
      * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    put<
-        Body = unknown,
-        Res = unknown,
-        Params = StringMap,
-        Query = StringMap,
-    >(
+    put<Body = unknown, Res = unknown, Params = StringMap, Query = StringMap>(
         path: string,
         middlewares: MiddlewareCallback<any, any>[],
-        callback: RouterCallback<Body, Res, Params, Query>
+        callback: RouterCallback<Body, Res, Params, Query>,
     ) {
         this.setEndpoint(HttpVerb.PUT, path, middlewares, callback)
     }
@@ -222,14 +207,10 @@ export class Router {
      * @param middlewares executed before the callback
      * @param callback callback executen when request is received
      */
-    delete<
-        Params = StringMap,
-        Query = StringMap,
-        Res = unknown,
-    >(
+    delete<Params = StringMap, Query = StringMap, Res = unknown>(
         path: string,
         middlewares: MiddlewareCallback<any, any>[],
-        callback: RouterCallback<unknown, Res, Params, Query>
+        callback: RouterCallback<unknown, Res, Params, Query>,
     ) {
         this.setEndpoint(HttpVerb.DELETE, path, middlewares, callback)
     }
@@ -259,7 +240,7 @@ export class Router {
     } {
         const headers: { [key: string]: string } = {}
         Object.keys(incomingHttpHeaders).map(
-            (key) => (headers[key] = `${incomingHttpHeaders[key]}`)
+            (key) => (headers[key] = `${incomingHttpHeaders[key]}`),
         )
         return headers
     }
@@ -272,7 +253,6 @@ export class Router {
      */
     parseBody(request: Http.IncomingMessage): Promise<any> {
         return new Promise<string>((resolve, reject) => {
-            /* eslint-disable @typescript-eslint/no-explicit-any */
             const bodyParts: any = []
             request.on('data', (chunk) => bodyParts.push(chunk))
             request.on('end', () => {
@@ -295,7 +275,7 @@ export class Router {
      */
     parseParameters(
         urlAvailable: string,
-        urlRequested: string
+        urlRequested: string,
     ): { [key: string]: string } {
         const regExp: RegExp = this.urlToRegexp(urlAvailable)
         const urlRequestedMatches: RegExpMatchArray | null =
@@ -325,17 +305,17 @@ export class Router {
 
     async iterateOverMiddlewares(
         req: Request<any>,
-        callbacks: any[]
+        callbacks: any[],
     ): Promise<any | undefined> {
         const first: any = callbacks[0]
         if (first !== undefined) {
             const extractedCllbacks: any[] = callbacks.filter(
-                (_, index: number) => index > 0
+                (_, index: number) => index > 0,
             )
             const result: any | undefined = await first(
                 req,
                 (newRequest: Request<any>) =>
-                    this.iterateOverMiddlewares(newRequest, extractedCllbacks)
+                    this.iterateOverMiddlewares(newRequest, extractedCllbacks),
             )
             if (result !== undefined) {
                 return result
@@ -363,7 +343,7 @@ export class Router {
         }
         if (process.env.APP_MODE === 'DEVELOPMENT') {
             const stack: string =
-                error instanceof Error ? error.stack ?? '' : ''
+                error instanceof Error ? (error.stack ?? '') : ''
             body.stacktrace = stack
                 .split('\n')
                 .map((line: string) => line.trim())
@@ -388,7 +368,7 @@ export class Router {
         endpoints: Endpoint,
         prefix: string,
         request: Http.IncomingMessage,
-        response: Http.ServerResponse
+        response: Http.ServerResponse,
     ) {
         if (request.url === undefined) {
             throw new Error('missung url in http request')
@@ -431,7 +411,7 @@ export class Router {
             const middlewareResult: any | undefined =
                 await this.iterateOverMiddlewares(
                     frameworkRequest,
-                    endpoints[key].middlewares
+                    endpoints[key].middlewares,
                 )
             if (middlewareResult !== undefined) {
                 response.setHeader('Content-Type', 'application/json')
@@ -461,7 +441,7 @@ export class Router {
     async enroute(
         prefix: string,
         request: Http.IncomingMessage,
-        response: Http.ServerResponse
+        response: Http.ServerResponse,
     ) {
         const method: string | undefined = request.method
         if (method === undefined) {
