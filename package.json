@@ -15,7 +15,7 @@
         "build": "tsc",
         "typecheck": "tsc --noEmit && tsc -p examples",
         "start": "node ./build/index.js",
-        "start:watch": "ts-node-dev --respawn ./src/index.ts",
+        "start:watch": "tsx watch examples/index.ts",
         "test": "jest --config jestconfig.json",
         "release": "npm run format && npm run test && npm run documentate && npm run build && npm publish --access public"
     },
@@ -43,7 +43,7 @@
         "jest-junit": "^15.0.0",
         "pretty-quick": "^3.3.1",
         "ts-jest": "^29.4.16",
-        "ts-node-dev": "^2.0.0",
+        "tsx": "^4.23.16",
         "typedoc": "^0.28.20",
         "typescript": "^6.0.3"
     }
