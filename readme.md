@@ -221,7 +221,13 @@ Run the example server with [tsx](https://tsx.is), which restarts when a file ch
 npm run start:watch
 ```
 
-Check the types of the library and the example:
+Run the tests with [Vitest](https://vitest.dev). They use ports 8431 to 8433:
+
+```sh
+npm test
+```
+
+Check the types of the library, the example and the tests:
 
 ```sh
 npm run typecheck

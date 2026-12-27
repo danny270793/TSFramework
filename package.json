@@ -13,10 +13,11 @@
         "format": "npm run format:pretty && npm run format:lint",
         "documentate": "typedoc --out ./docs ./src",
         "build": "tsc",
-        "typecheck": "tsc --noEmit && tsc -p examples",
+        "typecheck": "tsc --noEmit && tsc -p examples && tsc -p src/__tests__",
         "start": "node ./build/index.js",
         "start:watch": "tsx watch examples/index.ts",
-        "test": "jest --config jestconfig.json",
+        "test": "vitest run",
+        "test:watch": "vitest",
         "release": "npm run format && npm run test && npm run documentate && npm run build && npm publish --access public"
     },
     "keywords": [
@@ -33,18 +34,14 @@
     },
     "license": "UNLICENSED",
     "devDependencies": {
-        "@types/jest": "^29.5.12",
         "@types/node": "^24.19.5",
         "@typescript-eslint/eslint-plugin": "^5.62.0",
         "axios": "^1.7.2",
         "eslint": "^8.57.0",
-        "jest": "^29.7.0",
-        "jest-html-reporters": "^3.1.7",
-        "jest-junit": "^15.0.0",
         "pretty-quick": "^3.3.1",
-        "ts-jest": "^29.4.16",
         "tsx": "^4.23.16",
         "typedoc": "^0.28.20",
-        "typescript": "^6.0.3"
+        "typescript": "^6.0.3",
+        "vitest": "^5.1.2"
     }
 }
