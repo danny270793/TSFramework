@@ -262,6 +262,15 @@ src/
 examples/         a small app that uses the framework
 ```
 
+## Releasing
+
+Releases are automatic. You don't edit the version or the changelog by hand.
+
+1. Merge your pull requests to `master`. Use Conventional Commits, for example `feat: add a route` or `fix: keep the query value`. `feat` makes a minor release, `fix` a patch, and `feat!` or a `BREAKING CHANGE:` footer a major one. Those messages become the changelog.
+2. release-please keeps a release pull request open. It bumps `version` in `package.json` and adds the changelog section.
+3. Merge the release pull request. That creates the tag and the GitHub release.
+4. The workflow runs the checks and waits for approval in the `npm` environment. Approve it, and the package is published to npm.
+
 ## License
 
 MIT. See [license.md](license.md).
