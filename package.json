@@ -8,9 +8,8 @@
         "build/**/*"
     ],
     "scripts": {
-        "format:pretty": "pretty-quick",
-        "format:lint": "eslint . --ext \"ts\"",
-        "format": "npm run format:pretty && npm run format:lint",
+        "lint": "biome check .",
+        "format": "biome check --write .",
         "documentate": "typedoc --out ./docs ./src",
         "build": "tsc",
         "typecheck": "tsc --noEmit && tsc -p examples && tsc -p src/__tests__",
@@ -18,7 +17,7 @@
         "start:watch": "tsx watch examples/index.ts",
         "test": "vitest run",
         "test:watch": "vitest",
-        "release": "npm run format && npm run test && npm run documentate && npm run build && npm publish --access public"
+        "release": "npm run lint && npm run test && npm run documentate && npm run build && npm publish --access public"
     },
     "keywords": [
         "framework"
@@ -34,11 +33,9 @@
     },
     "license": "UNLICENSED",
     "devDependencies": {
+        "@biomejs/biome": "2.6.12",
         "@types/node": "^24.19.5",
-        "@typescript-eslint/eslint-plugin": "^5.62.0",
         "axios": "^1.7.2",
-        "eslint": "^8.57.0",
-        "pretty-quick": "^3.3.1",
         "tsx": "^4.23.16",
         "typedoc": "^0.28.20",
         "typescript": "^6.0.3",
