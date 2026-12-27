@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1](https://github.com/danny270793/TSFramework/compare/tsframework-v2.0.0...tsframework-v2.0.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* keep biome from checking yaml and release-please files ([e309d3c](https://github.com/danny270793/TSFramework/commit/e309d3c25b9782fa6f7c547285dd06c9499bd72a))
+* keep biome from checking yaml and release-please files ([a2094b1](https://github.com/danny270793/TSFramework/commit/a2094b1b27f2f8561abb92915cd222ede840a559))
+
 ## [2.0.0](https://github.com/danny270793/TSFramework/compare/tsframework-v1.1.0...tsframework-v2.0.0) (2026-12-27)
 
 
